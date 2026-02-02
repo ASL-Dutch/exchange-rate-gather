@@ -1,0 +1,31 @@
+mysql:
+  driver: mysql
+  url: "USER:PASSWORD(HOST:PORT)/DATABASE"
+  # connection max life time: default 3 minutes
+  max-life-time: 3
+  # max open connections: default 10
+  max-open-connections: 10
+  # max idle connections: default 10
+  max-idle-connections: 10
+
+# 需要保存汇率的货币
+currency-dst: CNY,USD,GBP
+
+exchange-rate-gather:
+  # 汇率数据来源: api=XML接口(before 2026-02-01), web=HTML页面(after 2026-02-01)
+  source: web
+  # 汇率抓取的网页: before 2026-02-01
+  api:
+    url: "https://www.belastingdienst.nl/data/douane_wisselkoersen/wks.douane.wisselkoersen.dd{YEAR}{MONTH}.xml"
+  # 汇率抓取的网页: after 2026-02-01， html
+  web:
+    url: "https://kennisbank.douane.nl/wisselkoers-checken/?wtm={MONTH}&wty={YEAR}"
+    selectors:
+      # 表格选择器
+      table-trs-selector: ".wp-block-table > table tr"
+      # 外币描述
+      dst-desc-selector: "td:nth-child(1)"
+      # 外币代码
+      dst-selector: "td:nth-child(2)"
+      # 注意此处为 1euro = 多少外币
+      rate-selector: "td:nth-child(3)"

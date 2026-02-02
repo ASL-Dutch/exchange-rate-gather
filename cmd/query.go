@@ -6,8 +6,10 @@ package cmd
 import (
 	"exchange-rate-gather/service"
 	"fmt"
-	"github.com/spf13/cobra"
 	"log"
+	"time"
+
+	"github.com/spf13/cobra"
 )
 
 var currency string
@@ -23,15 +25,12 @@ exchange-rate-gather query --currency=USD`,
 	Run: func(cmd *cobra.Command, args []string) {
 		fmt.Println("query called")
 
-		fmt.Printf("Get EUR to %s's exchage rate ...\n", currency)
+		fmt.Printf("Get EUR to %s's exchange rate ...\n", currency)
 
-		service := service.ExchangeRateForNlService{
-			Year:  year,
-			Month: month,
-		}
-		rates, err := service.GetExchangeRates()
+		rates, err := service.GetRates(time.Now().Format("2006"), time.Now().Format("01"))
 		if err != nil {
-			log.Println("Gather exchange rates error: ", err)
+			log.Println("Get rates from api error: ", err)
+			return
 		}
 		log.Println("EUR\tCurrency\tCurrency Description\tRate\tValid Month")
 		for _, rate := range rates {

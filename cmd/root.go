@@ -7,9 +7,10 @@ import (
 	"exchange-rate-gather/config"
 	"exchange-rate-gather/service"
 	"fmt"
-	_ "github.com/go-sql-driver/mysql"
 	"os"
 	"time"
+
+	_ "github.com/go-sql-driver/mysql"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -21,18 +22,19 @@ var cfgFile, year, month string
 var rootCmd = &cobra.Command{
 	Use:   "exchange-rate-gather",
 	Short: "收集汇率数据",
-	Long: `通过网站：https://www.nbb.be/en/about-national-bank/eurosystem/exchange-rates 获取欧元兑换其他获取的汇率，
-该网站信息每天更新。建议每天执行该命令以保证每天都是最新的汇率信息。 For example:
+	Long: `建议每天执行该命令以保证每天都是最新的汇率信息。 For example:
 exchange-rate-gather --config .gather.yaml
 `,
 	// Uncomment the following line if your bare application
 	// has an action associated with it:
 	Run: func(cmd *cobra.Command, args []string) {
-		// mysql connector init
-		config.InitGlobalDatabaseConnection()
+		if err := config.InitGlobalDatabaseConnection(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		defer config.CloseDB()
 
-		// gather exchange rate and save to database
-		service.GatherExchangeRatesFromNlAndSave(year, month)
+		service.GatherExchangeRatesAndSave(year, month)
 	},
 }
 
@@ -60,26 +62,31 @@ func init() {
 	//rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
 
-// initConfig reads in config file and ENV variables if set.
+// initConfig 读取配置文件并绑定环境变量，建立到全局配置的映射
 func initConfig() {
+	// 先绑定默认值，保证无配置文件时也有合理默认
+	config.BindDefaults()
+
 	if cfgFile != "" {
-		// Use config file from the flag.
 		viper.SetConfigFile(cfgFile)
 	} else {
-		// Find home directory.
 		home, err := os.UserHomeDir()
 		cobra.CheckErr(err)
-
-		// Search config in home directory with name ".exchange-rate-gather" (without extension).
+		viper.AddConfigPath(".")
 		viper.AddConfigPath(home)
 		viper.SetConfigType("yaml")
 		viper.SetConfigName(".exchange-rate-gather")
 	}
 
-	viper.AutomaticEnv() // read in environment variables that match
+	// 环境变量覆盖：支持 MYSQL_URL、CURRENCY_DST 等（自动转小写+点号对应）
+	viper.AutomaticEnv()
 
-	// If a config file is found, read it in.
 	if err := viper.ReadInConfig(); err == nil {
 		fmt.Fprintln(os.Stderr, "Using config file:", viper.ConfigFileUsed())
+	}
+
+	// 将 viper 反序列化到全局 App 配置，便于类型安全访问
+	if err := config.LoadAppConfig(); err != nil {
+		fmt.Fprintln(os.Stderr, "LoadAppConfig:", err)
 	}
 }

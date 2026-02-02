@@ -1,70 +1,70 @@
 package service
 
 import (
+	"exchange-rate-gather/config"
 	"exchange-rate-gather/model"
-	"exchange-rate-gather/utils"
-	"fmt"
+	"exchange-rate-gather/service/gather"
+	"log"
 	"strings"
+	"time"
 )
 
-// ExchangeRateForNlService 创建一个类用来获取NL汇率信息
-type ExchangeRateForNlService struct {
-	// 年份
-	Year string
-	// 月份
-	Month string
+// saveRatesToDb 将汇率列表按 currency-dst 过滤后写入数据库（共用逻辑）
+func saveRatesToDb(rates []model.ExchangeRate) {
+	dsts := config.GetCurrencyDst()
+	for _, rate := range rates {
+		if dsts != "" && !strings.Contains(dsts, rate.CurrencyDst) {
+			continue
+		}
+		log.Println("Save exchange rate: ", rate)
+		var count int
+		err := config.DB.Get(&count, model.QueryExchangeRateExists, rate.CurrencySrc, rate.CurrencyDst, rate.ValidMonth)
+		if err != nil {
+			log.Println("Query exchange rate error: ", err)
+			continue
+		}
+		if count > 0 {
+			log.Println("Exchange rate already exists: ", rate)
+		} else {
+			_, err = config.DB.NamedExec(model.InsertExchangeRate, rate)
+			if err != nil {
+				log.Println("Save exchange rate error: ", err)
+			}
+		}
+	}
 }
 
-// GetExchangeRates 获取汇率
-func (e *ExchangeRateForNlService) GetExchangeRates() (rates []model.ExchangeRate, err error) {
-	// 获取汇率API
-	api := e.getExchangeRateApi()
-	// 获取汇率信息
-	body, err := utils.HttpGet(api)
-	if err != nil {
-		return nil, err
+// GatherExchangeRatesAndSave 统一入口：根据配置 exchange-rate-gather.source 选择 api 或 web 获取汇率并落库
+func GatherExchangeRatesAndSave(year, month string) {
+	source := strings.ToLower(strings.TrimSpace(config.GetExchangeRateGatherSource()))
+	var rates []model.ExchangeRate
+	var err error
+	if source == "web" {
+		log.Println("Gather source: web")
+		rates, err = gather.GatherFromWeb(year, month)
+	} else {
+		log.Println("Gather source: api")
+		rates, err = gather.GatherFromApi(year, month)
 	}
-	// 解析汇率信息
-	rates, err = e.parseExchangeRateFromXmlBody(body)
 	if err != nil {
-		return nil, err
+		log.Println("Gather exchange rates error: ", err)
+		return
 	}
-
-	return rates, nil
+	saveRatesToDb(rates)
 }
 
-// getExchangeRateApi	获取汇率API
-func (e *ExchangeRateForNlService) getExchangeRateApi() (api string) {
-	return fmt.Sprintf("https://www.belastingdienst.nl/data/douane_wisselkoersen/wks.douane.wisselkoersen.dd%s%s.xml", e.Year, e.Month)
+// GatherExchangeRatesAndSaveCurrent 使用当前年月采集并落库
+func GatherExchangeRatesAndSaveCurrent() {
+	now := time.Now()
+	GatherExchangeRatesAndSave(now.Format("2006"), now.Format("01"))
 }
 
-// 从xml Body中解析汇率信息
-func (e *ExchangeRateForNlService) parseExchangeRateFromXmlBody(body string) (rates []model.ExchangeRate, err error) {
-	// str解析为xml对象，并指定encoding为:ISO-8859-1
-	var xmlObj model.ExchangeRateXml
-	err = utils.XmlToStruct(body, &xmlObj, "ISO-8859-1")
-	if err != nil {
-		return nil, err
+// GetRates 命令行查询汇率
+func GetRates(year, month string) ([]model.ExchangeRate, error) {
+	source := strings.ToLower(strings.TrimSpace(config.GetExchangeRateGatherSource()))
+	if source == "api" {
+		return gather.GatherFromApi(year, month)
+	} else {
+		return gather.GatherFromWeb(year, month)
 	}
-	ratesXml := xmlObj.Rates
-	for _, rateXml := range ratesXml {
-		rate := rateXml.Rate
-		// rate: 1.406,43 调整格式为: 1406.43
-		if strings.Contains(rate, ".") {
-			rate = strings.ReplaceAll(rate, ".", "")
-		}
-
-		if strings.Contains(rate, ",") {
-			rate = strings.ReplaceAll(rate, ",", ".")
-		}
-		exchangeRate := model.ExchangeRate{
-			CurrencySrc:            "EUR",
-			CurrencyDst:            rateXml.Currency,
-			CurrencyDstDescription: rateXml.Description,
-			Rate:                   utils.StrToFloat64(rate),
-			ValidMonth:             fmt.Sprintf("%s-%s", xmlObj.UpdateInfo.Year, xmlObj.UpdateInfo.Month),
-		}
-		rates = append(rates, exchangeRate)
-	}
-	return rates, nil
 }

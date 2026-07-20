@@ -4,7 +4,6 @@ import (
 	"exchange-rate-gather/internal/config"
 	"exchange-rate-gather/internal/model"
 	"exchange-rate-gather/internal/utils"
-	"fmt"
 	"log"
 	"strings"
 
@@ -12,6 +11,7 @@ import (
 )
 
 // GatherFromWeb 从 Web 页面抓取指定年月的汇率（与 config exchange-rate-gather.web 对应）
+// 页面两列：1 euro = vreemde valuta / 1 vreemde valuta = euro；当前 selector 只取前者，反向用 1/rate。
 func GatherFromWeb(year, month string) ([]model.ExchangeRate, error) {
 	cfg := config.GetExchangeRateGatherWebConfig()
 
@@ -30,7 +30,7 @@ func GatherFromWeb(year, month string) ([]model.ExchangeRate, error) {
 		log.Println("Error parsing HTML:", err)
 		return nil, err
 	}
-	validMonth := fmt.Sprintf("%s-%s", year, month)
+	validMonth := FormatValidMonth(year, month)
 	var info []model.ExchangeRate
 
 	tableTrsSelector := cfg.Selectors.TableTrsSelector
@@ -42,19 +42,17 @@ func GatherFromWeb(year, month string) ([]model.ExchangeRate, error) {
 		currencyDst := strings.Trim(s.Find(dstSelector).Text(), " \n\r\t")
 		currencyDstDes := strings.Trim(s.Find(dstDescSelector).Text(), " \n\r\t")
 		rateStr := strings.Trim(s.Find(rateSelector).Text(), " \n\r\t")
-		rate, err := utils.EuropeanToFloat64(rateStr)
+		eurToX, err := utils.EuropeanToFloat64(rateStr)
 		if err != nil {
 			log.Println("Error parsing rate:", err)
 			return
 		}
-
-		info = append(info, model.ExchangeRate{
-			CurrencySrc:            "EUR",
-			CurrencyDst:            currencyDst,
-			CurrencyDstDescription: currencyDstDes,
-			Rate:                   rate,
-			ValidMonth:             validMonth,
-		})
+		xToEur, ok := InverseOf(eurToX)
+		if !ok {
+			log.Println("skip zero rate:", currencyDst)
+			return
+		}
+		info = append(info, EurBidirectional(currencyDst, currencyDstDes, validMonth, eurToX, xToEur)...)
 	})
 	return info, nil
 }

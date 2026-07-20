@@ -4,7 +4,7 @@ import (
 	"exchange-rate-gather/internal/config"
 	"exchange-rate-gather/internal/model"
 	"exchange-rate-gather/internal/utils"
-	"fmt"
+	"log"
 	"strings"
 )
 
@@ -25,16 +25,24 @@ func parseExchangeRateFromXmlBody(body string) ([]model.ExchangeRate, error) {
 	if err := utils.XmlToStruct(body, &xmlObj, "ISO-8859-1"); err != nil {
 		return nil, err
 	}
+	validMonth := FormatValidMonth(xmlObj.UpdateInfo.Year, xmlObj.UpdateInfo.Month)
 	var rates []model.ExchangeRate
 	for _, rateXml := range xmlObj.Rates {
-		rate, _ := utils.EuropeanToFloat64(rateXml.Rate)
-		rates = append(rates, model.ExchangeRate{
-			CurrencySrc:            "EUR",
-			CurrencyDst:            rateXml.Currency,
-			CurrencyDstDescription: rateXml.Description,
-			Rate:                   rate,
-			ValidMonth:             fmt.Sprintf("%s-%s", xmlObj.UpdateInfo.Year, xmlObj.UpdateInfo.Month),
-		})
+		eurToX, err := utils.EuropeanToFloat64(rateXml.RateForeign)
+		if err != nil {
+			log.Println("skip rate parse foreign:", rateXml.Currency, err)
+			continue
+		}
+		xToEur, err := utils.EuropeanToFloat64(rateXml.RateInEuro)
+		if err != nil {
+			var ok bool
+			xToEur, ok = InverseOf(eurToX)
+			if !ok {
+				log.Println("skip rate inverse:", rateXml.Currency)
+				continue
+			}
+		}
+		rates = append(rates, EurBidirectional(rateXml.Currency, rateXml.Description, validMonth, eurToX, xToEur)...)
 	}
 	return rates, nil
 }

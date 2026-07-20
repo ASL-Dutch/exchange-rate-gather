@@ -2,7 +2,7 @@
 
 日期：2026-07-20  
 分支：`feat/exchange-rate-structure-adjust`  
-状态：已确认，待实现
+状态：已实现
 
 ## 目标
 

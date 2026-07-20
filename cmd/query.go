@@ -7,42 +7,47 @@ import (
 	"exchange-rate-gather/internal/service"
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	"github.com/spf13/cobra"
 )
 
-var currency string
+var (
+	queryCurrency string
+	queryYear     string
+	queryMonth    string
+)
 
-// queryCmd represents the query command
+// queryCmd 在线查询指定月份汇率（不写库），便于核对采集源数据
 var queryCmd = &cobra.Command{
 	Use:   "query",
-	Short: "查询欧元与指定货币的汇率",
-	Long: `查询当前欧元与指定货币的汇率. For example:
+	Short: "在线查询指定月份的欧元↔外币汇率（不落库）",
+	Long: `从配置的采集源（api/web）拉取指定月份汇率并打印，不写入数据库。
 
-exchange-rate-gather query --currency=USD`,
+输出含双向记录（与落库语义一致）：
+  EUR → 外币、外币 → EUR；换算：amount_dst = amount_src × rate
 
+参数：
+  --year / --month   查询年月，默认当前月
+  --currency         只显示与该外币相关的双向行；省略则打印全部
+
+示例：
+  exchange-rate-gather query --currency=USD
+  exchange-rate-gather query --year=2026 --month=07 --currency=USD
+  exchange-rate-gather query --year=2026 --month=07`,
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("query called")
-
-		fmt.Printf("Get EUR to %s's exchange rate ...\n", currency)
-
-		rates, err := service.GetRates(time.Now().Format("2006"), time.Now().Format("01"))
+		rates, err := service.GetRates(queryYear, queryMonth)
 		if err != nil {
-			log.Println("Get rates from api error: ", err)
-			return
+			fmt.Fprintln(os.Stderr, "查询失败:", err)
+			os.Exit(1)
 		}
-		log.Println("EUR\tCurrency\tCurrency Description\tRate\tValid Month")
+		log.Println("Src\tDst\tDescription\tRate\tValidMonth")
 		for _, rate := range rates {
-			if currency != "" {
-				if rate.CurrencyDst == currency {
-					log.Printf("%s\t%s\t%s\t%f\t%s\n", rate.CurrencySrc, rate.CurrencyDst, rate.CurrencyDstDescription, rate.Rate, rate.ValidMonth)
-					break
-				}
-			} else {
-				// 想表格一样打印汇率信息
-				log.Printf("%s\t%s\t%s\t%f\t%s\n", rate.CurrencySrc, rate.CurrencyDst, rate.CurrencyDstDescription, rate.Rate, rate.ValidMonth)
+			if queryCurrency != "" && rate.CurrencyDst != queryCurrency && rate.CurrencySrc != queryCurrency {
+				continue
 			}
+			log.Printf("%s\t%s\t%s\t%f\t%s\n", rate.CurrencySrc, rate.CurrencyDst, rate.CurrencyDstDescription, rate.Rate, rate.ValidMonth)
 		}
 	},
 }
@@ -50,15 +55,8 @@ exchange-rate-gather query --currency=USD`,
 func init() {
 	rootCmd.AddCommand(queryCmd)
 
-	// Here you will define your flags and configuration settings.
-
-	// Cobra supports Persistent Flags which will work for this command
-	// and all subcommands, e.g.:
-	//queryCmd.PersistentFlags().StringVar(&currency, "currency", "", "指定货币，如：USD")
-
-	queryCmd.PersistentFlags().StringVar(&currency, "currency", "", "货币,(如：USD, 不指定返回所有货币的汇率)")
-
-	// Cobra supports local flags which will only run when this command
-	// is called directly, e.g.:
-	// queryCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+	now := time.Now()
+	queryCmd.Flags().StringVar(&queryCurrency, "currency", "", "外币代码，如 USD；只显示 EUR↔该币；省略则显示全部")
+	queryCmd.Flags().StringVar(&queryYear, "year", now.Format("2006"), "查询年份 YYYY，默认当前年")
+	queryCmd.Flags().StringVar(&queryMonth, "month", now.Format("01"), "查询月份 MM，默认当前月")
 }

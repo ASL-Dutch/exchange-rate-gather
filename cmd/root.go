@@ -18,15 +18,26 @@ import (
 
 var cfgFile, year, month string
 
-// rootCmd represents the base command when called without any subcommands
+// rootCmd 默认命令：采集指定月份汇率并写入数据库（含 EUR↔外币双向）
 var rootCmd = &cobra.Command{
 	Use:   "exchange-rate-gather",
-	Short: "收集汇率数据",
-	Long: `建议每天执行该命令以保证每天都是最新的汇率信息。 For example:
-exchange-rate-gather --config .gather.yaml
-`,
-	// Uncomment the following line if your bare application
-	// has an action associated with it:
+	Short: "采集荷兰海关月度汇率并写入数据库",
+	Long: `从荷兰海关（Belastingdienst）获取指定月份汇率，写入 config_exchange_rate。
+
+每次采集会写入双向记录，便于只用乘法换算：
+  EUR → 外币（页面列：1 euro = vreemde valuta）
+  外币 → EUR（页面列：1 vreemde valuta = euro）
+
+子命令：
+  query     在线查询当前采集结果（不落库）
+  backfill  补写历史数据中缺少的「外币→欧元」行
+
+示例：
+  # 采集当前月并落库
+  exchange-rate-gather --config .gather.yaml
+
+  # 采集指定年月
+  exchange-rate-gather --config .gather.yaml --year 2026 --month 07`,
 	Run: func(cmd *cobra.Command, args []string) {
 		if err := config.InitGlobalDatabaseConnection(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -38,8 +49,7 @@ exchange-rate-gather --config .gather.yaml
 	},
 }
 
-// Execute adds all child commands to the root command and sets flags appropriately.
-// This is called by main.main(). It only needs to happen once to the rootCmd.
+// Execute 由 main 调用，执行根命令。
 func Execute() {
 	err := rootCmd.Execute()
 	if err != nil {
@@ -50,21 +60,15 @@ func Execute() {
 func init() {
 	cobra.OnInitialize(initConfig)
 
-	// Here you will define your flags and configuration settings.
-	// Cobra supports persistent flags, which, if defined here,
-	// will be global for your application.
+	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", ".gather.yaml", "配置文件路径（含 MySQL、采集源等）")
 
-	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", ".gather.yaml", "配置文件(default is $HOME/.gather.yaml)")
-	rootCmd.PersistentFlags().StringVar(&year, "year", time.Now().Format("2006"), "年份,默认为当前年份")
-	rootCmd.PersistentFlags().StringVar(&month, "month", time.Now().Format("01"), "月份，默认为当前月份")
-	// Cobra also supports local flags, which will only run
-	// when this action is called directly.
-	//rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+	// year/month 仅作用于默认采集命令，不挂到子命令，避免与 backfill 的 --from/--to 混淆
+	rootCmd.Flags().StringVar(&year, "year", time.Now().Format("2006"), "采集年份，格式 YYYY，默认当前年")
+	rootCmd.Flags().StringVar(&month, "month", time.Now().Format("01"), "采集月份，格式 MM，默认当前月")
 }
 
 // initConfig 读取配置文件并绑定环境变量，建立到全局配置的映射
 func initConfig() {
-	// 先绑定默认值，保证无配置文件时也有合理默认
 	config.BindDefaults()
 
 	if cfgFile != "" {
@@ -78,14 +82,12 @@ func initConfig() {
 		viper.SetConfigName(".exchange-rate-gather")
 	}
 
-	// 环境变量覆盖：支持 MYSQL_URL、CURRENCY_DST 等（自动转小写+点号对应）
 	viper.AutomaticEnv()
 
 	if err := viper.ReadInConfig(); err == nil {
 		fmt.Fprintln(os.Stderr, "Using config file:", viper.ConfigFileUsed())
 	}
 
-	// 将 viper 反序列化到全局 App 配置，便于类型安全访问
 	if err := config.LoadAppConfig(); err != nil {
 		fmt.Fprintln(os.Stderr, "LoadAppConfig:", err)
 	}

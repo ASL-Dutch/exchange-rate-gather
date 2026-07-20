@@ -1,9 +1,9 @@
 package service
 
 import (
-	"exchange-rate-gather/config"
-	"exchange-rate-gather/model"
-	"exchange-rate-gather/service/gather"
+	"exchange-rate-gather/internal/config"
+	"exchange-rate-gather/internal/model"
+	"exchange-rate-gather/internal/service/gather"
 	"log"
 	"strings"
 	"time"

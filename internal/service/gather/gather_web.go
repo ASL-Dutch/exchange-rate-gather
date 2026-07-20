@@ -1,9 +1,9 @@
 package gather
 
 import (
-	"exchange-rate-gather/config"
-	"exchange-rate-gather/model"
-	"exchange-rate-gather/utils"
+	"exchange-rate-gather/internal/config"
+	"exchange-rate-gather/internal/model"
+	"exchange-rate-gather/internal/utils"
 	"fmt"
 	"log"
 	"strings"

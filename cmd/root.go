@@ -28,16 +28,17 @@ var rootCmd = &cobra.Command{
   EUR → 外币（页面列：1 euro = vreemde valuta）
   外币 → EUR（页面列：1 vreemde valuta = euro）
 
+数据源（exchange-rate-gather.source）：
+  api（默认）优先 XML API；失败时钉钉告警（若已配置）并降级 Web
+  web 仅抓页面，不走 API
+
 子命令：
-  query     在线查询当前采集结果（不落库）
-  backfill  补写历史数据中缺少的「外币→欧元」行
+  query     在线查询（不落库；同样 api→web，不发钉钉）
+  backfill  补写历史缺少的「外币→欧元」行
 
 示例：
-  # 采集当前月并落库
-  exchange-rate-gather --config .gather.yaml
-
-  # 采集指定年月
-  exchange-rate-gather --config .gather.yaml --year 2026 --month 07`,
+  exchange-rate-gather --config config.yaml
+  exchange-rate-gather --config config.yaml --year 2026 --month 07`,
 	Run: func(cmd *cobra.Command, args []string) {
 		if err := config.InitGlobalDatabaseConnection(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -60,7 +61,7 @@ func Execute() {
 func init() {
 	cobra.OnInitialize(initConfig)
 
-	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", ".gather.yaml", "配置文件路径（含 MySQL、采集源等）")
+	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "config.yaml", "配置文件路径（含 MySQL、采集源等），默认使用 config.yaml")
 
 	// year/month 仅作用于默认采集命令，不挂到子命令，避免与 backfill 的 --from/--to 混淆
 	rootCmd.Flags().StringVar(&year, "year", time.Now().Format("2006"), "采集年份，格式 YYYY，默认当前年")
@@ -79,7 +80,7 @@ func initConfig() {
 		viper.AddConfigPath(".")
 		viper.AddConfigPath(home)
 		viper.SetConfigType("yaml")
-		viper.SetConfigName(".exchange-rate-gather")
+		viper.SetConfigName("config")
 	}
 
 	viper.AutomaticEnv()

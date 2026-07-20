@@ -9,20 +9,28 @@ mysql:
   max-idle-connections: 10
 
 exchange-rate-gather:
-  # 汇率数据来源: api=XML接口(before 2026-02-01), web=HTML页面(after 2026-02-01)
-  source: web
-  # 汇率抓取的网页: before 2026-02-01
+  # api（默认）= 优先 XML API，失败告警后降级 Web；web = 仅抓页面
+  source: api
   api:
     url: "https://kennisbank.douane.nl/wp-content/uploads/wisselkoersen/{YEAR}{MONTH}.xml"
-  # 汇率抓取的网页: after 2026-02-01， html
   web:
     url: "https://kennisbank.douane.nl/wisselkoers-checken/?wtm={MONTH}&wty={YEAR}"
     selectors:
-      # 表格选择器
       table-trs-selector: ".wp-block-table > table tr"
-      # 外币描述
       dst-desc-selector: "td:nth-child(1)"
-      # 外币代码
       dst-selector: "td:nth-child(2)"
-      # 注意此处为 1euro = 多少外币
+      # 1 euro = 外币
       rate-selector: "td:nth-child(3)"
+
+# 钉钉群机器人：API 失败降级时通知开发人员（其它模块可用 exchange-rate-gather/pkg/dingtalk）
+dingtalk:
+  enabled: false
+  webhook-url: ""   # 完整 webhook 或仅 access_token
+  secret: ""        # 加签密钥；未开启加签可留空
+  templates:
+    api-fallback: |
+      ### 汇率采集 API 失败，已降级 Web
+      - 月份: {{.Year}}-{{.Month}}
+      - API: {{.APIURL}}
+      - 错误: {{.Error}}
+      - 时间: {{.Time}}

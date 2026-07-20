@@ -31,15 +31,29 @@ type ExchangeRateGatherWebConfig struct {
 
 // ExchangeRateGatherConfig 汇率采集配置（与 config.yaml exchange-rate-gather 一一对应）
 type ExchangeRateGatherConfig struct {
-	Source string                      `mapstructure:"source"` // api | web
+	Source string                      `mapstructure:"source"` // api | web；空/api=优先 API 失败降级 Web；web=仅 Web
 	Api    ExchangeRateGatherApiConfig `mapstructure:"api"`
 	Web    ExchangeRateGatherWebConfig `mapstructure:"web"`
+}
+
+// DingTalkTemplates 钉钉消息模板（text/template）
+type DingTalkTemplates struct {
+	ApiFallback string `mapstructure:"api-fallback"`
+}
+
+// DingTalkConfig 钉钉群机器人配置（与 config.yaml dingtalk 一一对应）
+type DingTalkConfig struct {
+	Enabled    bool              `mapstructure:"enabled"`
+	WebhookURL string            `mapstructure:"webhook-url"`
+	Secret     string            `mapstructure:"secret"`
+	Templates  DingTalkTemplates `mapstructure:"templates"`
 }
 
 // AppConfig 应用全局配置（与 config.yaml 根级键一一对应）
 type AppConfig struct {
 	MySQL              MySQLConfig              `mapstructure:"mysql"`
 	ExchangeRateGather ExchangeRateGatherConfig `mapstructure:"exchange-rate-gather"`
+	DingTalk           DingTalkConfig           `mapstructure:"dingtalk"`
 }
 
 // 全局配置实例（由 Viper 加载后填充）
@@ -56,6 +70,10 @@ func BindDefaults() {
 	viper.SetDefault("exchange-rate-gather.source", "api")
 	viper.SetDefault("exchange-rate-gather.api.url", "https://www.belastingdienst.nl/data/douane_wisselkoersen/wks.douane.wisselkoersen.dd{YEAR}{MONTH}.xml")
 	viper.SetDefault("exchange-rate-gather.web.url", "https://kennisbank.douane.nl/wisselkoers-checken/?wtm={MONTH}&wty={YEAR}")
+
+	viper.SetDefault("dingtalk.enabled", false)
+	viper.SetDefault("dingtalk.webhook-url", "")
+	viper.SetDefault("dingtalk.secret", "")
 }
 
 // LoadAppConfig 从 Viper 反序列化到 App，在 ReadInConfig 之后调用
@@ -113,5 +131,17 @@ func GetExchangeRateGatherWebConfig() ExchangeRateGatherWebConfig {
 	}
 	return ExchangeRateGatherWebConfig{
 		URL: viper.GetString("exchange-rate-gather.web.url"),
+	}
+}
+
+// GetDingTalk 返回钉钉配置
+func GetDingTalk() DingTalkConfig {
+	if App != nil {
+		return App.DingTalk
+	}
+	return DingTalkConfig{
+		Enabled:    viper.GetBool("dingtalk.enabled"),
+		WebhookURL: viper.GetString("dingtalk.webhook-url"),
+		Secret:     viper.GetString("dingtalk.secret"),
 	}
 }

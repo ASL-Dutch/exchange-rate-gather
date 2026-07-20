@@ -3,6 +3,7 @@ package service
 import (
 	"exchange-rate-gather/internal/config"
 	"exchange-rate-gather/internal/model"
+	"exchange-rate-gather/internal/notify"
 	"exchange-rate-gather/internal/service/gather"
 	"fmt"
 	"log"
@@ -32,18 +33,9 @@ func saveRatesToDb(rates []model.ExchangeRate) {
 	}
 }
 
-// GatherExchangeRatesAndSave 统一入口：根据配置 exchange-rate-gather.source 选择 api 或 web 获取汇率并落库
+// GatherExchangeRatesAndSave 采集并落库。source=web 仅 Web；否则优先 API，失败则钉钉告警并降级 Web。
 func GatherExchangeRatesAndSave(year, month string) {
-	source := strings.ToLower(strings.TrimSpace(config.GetExchangeRateGatherSource()))
-	var rates []model.ExchangeRate
-	var err error
-	if source == "web" {
-		log.Println("Gather source: web")
-		rates, err = gather.GatherFromWeb(year, month)
-	} else {
-		log.Println("Gather source: api")
-		rates, err = gather.GatherFromApi(year, month)
-	}
+	rates, err := gatherRates(year, month, true)
 	if err != nil {
 		log.Println("Gather exchange rates error: ", err)
 		return
@@ -57,13 +49,36 @@ func GatherExchangeRatesAndSaveCurrent() {
 	GatherExchangeRatesAndSave(now.Format("2006"), now.Format("01"))
 }
 
-// GetRates 命令行查询汇率
+// GetRates 命令行查询汇率（与采集相同优先级：api→web，但不发钉钉）
 func GetRates(year, month string) ([]model.ExchangeRate, error) {
+	return gatherRates(year, month, false)
+}
+
+// gatherRates 按 source 拉取汇率。notifyOnApiFail 为 true 时 API 失败会发钉钉。
+func gatherRates(year, month string, notifyOnApiFail bool) ([]model.ExchangeRate, error) {
 	source := strings.ToLower(strings.TrimSpace(config.GetExchangeRateGatherSource()))
-	if source == "api" {
-		return gather.GatherFromApi(year, month)
+	if source == "web" {
+		log.Println("Gather source: web only")
+		return gather.GatherFromWeb(year, month)
+	}
+
+	log.Println("Gather source: api (prefer), fallback web on failure")
+	rates, err := gather.GatherFromApi(year, month)
+	if err == nil {
+		return rates, nil
+	}
+	log.Println("Gather from api failed, fallback to web:", err)
+	if notifyOnApiFail {
+		apiURL := expandAPIURL(year, month)
+		notify.NotifyApiFallback(year, month, apiURL, err)
 	}
 	return gather.GatherFromWeb(year, month)
+}
+
+func expandAPIURL(year, month string) string {
+	tpl := config.GetExchangeRateGatherApi()
+	u := strings.ReplaceAll(tpl, "{YEAR}", year)
+	return strings.ReplaceAll(u, "{MONTH}", month)
 }
 
 // BackfillInverseRates 按月份范围补写缺少的 X→EUR 行（基于库内已有 EUR→X，rate=1/原rate）

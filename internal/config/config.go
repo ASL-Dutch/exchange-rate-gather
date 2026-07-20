@@ -39,7 +39,6 @@ type ExchangeRateGatherConfig struct {
 // AppConfig 应用全局配置（与 config.yaml 根级键一一对应）
 type AppConfig struct {
 	MySQL              MySQLConfig              `mapstructure:"mysql"`
-	CurrencyDst        string                   `mapstructure:"currency-dst"`
 	ExchangeRateGather ExchangeRateGatherConfig `mapstructure:"exchange-rate-gather"`
 }
 
@@ -53,8 +52,6 @@ func BindDefaults() {
 	viper.SetDefault("mysql.max-life-time", 3)
 	viper.SetDefault("mysql.max-open-connections", 10)
 	viper.SetDefault("mysql.max-idle-connections", 10)
-
-	viper.SetDefault("currency-dst", "CNY,USD,GBP")
 
 	viper.SetDefault("exchange-rate-gather.source", "api")
 	viper.SetDefault("exchange-rate-gather.api.url", "https://www.belastingdienst.nl/data/douane_wisselkoersen/wks.douane.wisselkoersen.dd{YEAR}{MONTH}.xml")
@@ -79,14 +76,6 @@ func GetMySQL() MySQLConfig {
 		MaxOpenConns:   viper.GetInt("mysql.max-open-connections"),
 		MaxIdleConns:   viper.GetInt("mysql.max-idle-connections"),
 	}
-}
-
-// GetCurrencyDst 返回需要保存的货币列表（逗号分隔）
-func GetCurrencyDst() string {
-	if App != nil && App.CurrencyDst != "" {
-		return App.CurrencyDst
-	}
-	return viper.GetString("currency-dst")
 }
 
 // GetExchangeRateGatherSource 返回汇率数据来源: "api" | "web"（直接映射 App.ExchangeRateGather.Source）

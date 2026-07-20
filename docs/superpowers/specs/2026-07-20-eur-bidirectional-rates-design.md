@@ -32,8 +32,7 @@
 
 - **API**：正向 `tariefInVreemdeValuta`，反向 `tariefInEuro`
 - **Web**：正向沿用现有列；反向无独立 selector 时用 `1/正向`（rate≠0）；有 selector 配置时可后续扩展
-- **`currency-dst` 过滤**：按「非 EUR 一侧」货币过滤，使配置 `USD` 时同时写入 EUR→USD 与 USD→EUR
-- **去重**：仍用 `(currency_src, currency_dst, valid_month)`；已存在则跳过
+- **去重**：仍用 `(currency_src, currency_dst, valid_month)`；已存在则跳过（采集源全量落库，不再用 currency-dst 白名单）
 
 `valid_month`：新写入尽量规范为 `YYYY-MM`（月补零）；与库中历史 `YYYY-M` 并存时回补按解析匹配。
 

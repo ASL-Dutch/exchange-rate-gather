@@ -59,9 +59,6 @@ mysql:
   max-open-connections: 10
   # max idle connections: default 10
   max-idle-connections: 10
-
-# 需要保存汇率的货币
-currency-dst: CNY,USD,GBP
 ```
 
 ### 2. 查询欧元当前对其他货币的汇率信息

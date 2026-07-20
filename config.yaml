@@ -8,15 +8,12 @@ mysql:
   # max idle connections: default 10
   max-idle-connections: 10
 
-# 需要保存汇率的货币
-currency-dst: CNY,USD,GBP
-
 exchange-rate-gather:
   # 汇率数据来源: api=XML接口(before 2026-02-01), web=HTML页面(after 2026-02-01)
   source: web
   # 汇率抓取的网页: before 2026-02-01
   api:
-    url: "https://www.belastingdienst.nl/data/douane_wisselkoersen/wks.douane.wisselkoersen.dd{YEAR}{MONTH}.xml"
+    url: "https://kennisbank.douane.nl/wp-content/uploads/wisselkoersen/{YEAR}{MONTH}.xml"
   # 汇率抓取的网页: after 2026-02-01， html
   web:
     url: "https://kennisbank.douane.nl/wisselkoers-checken/?wtm={MONTH}&wty={YEAR}"

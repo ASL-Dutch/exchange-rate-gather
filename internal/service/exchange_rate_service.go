@@ -11,13 +11,9 @@ import (
 	"time"
 )
 
-// saveRatesToDb 将汇率列表按 currency-dst（非 EUR 一侧）过滤后写入数据库
+// saveRatesToDb 将汇率列表写入数据库（全量落库，已存在则跳过）
 func saveRatesToDb(rates []model.ExchangeRate) {
-	dsts := config.GetCurrencyDst()
 	for _, rate := range rates {
-		if !shouldSaveRate(rate, dsts) {
-			continue
-		}
 		log.Println("Save exchange rate: ", rate)
 		var count int
 		err := config.DB.Get(&count, model.QueryExchangeRateExists, rate.CurrencySrc, rate.CurrencyDst, rate.ValidMonth)
@@ -34,18 +30,6 @@ func saveRatesToDb(rates []model.ExchangeRate) {
 			}
 		}
 	}
-}
-
-// shouldSaveRate：currency-dst 为空则全量；否则按外币代码过滤，使 EUR↔USD 两条都能写入
-func shouldSaveRate(rate model.ExchangeRate, dsts string) bool {
-	if dsts == "" {
-		return true
-	}
-	foreign := rate.CurrencyDst
-	if rate.CurrencySrc != "EUR" {
-		foreign = rate.CurrencySrc
-	}
-	return strings.Contains(dsts, foreign)
 }
 
 // GatherExchangeRatesAndSave 统一入口：根据配置 exchange-rate-gather.source 选择 api 或 web 获取汇率并落库

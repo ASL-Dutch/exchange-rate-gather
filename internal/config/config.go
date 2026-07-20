@@ -31,16 +31,30 @@ type ExchangeRateGatherWebConfig struct {
 
 // ExchangeRateGatherConfig 汇率采集配置（与 config.yaml exchange-rate-gather 一一对应）
 type ExchangeRateGatherConfig struct {
-	Source string                      `mapstructure:"source"` // api | web
+	Source string                      `mapstructure:"source"` // api | web；空/api=优先 API 失败降级 Web；web=仅 Web
 	Api    ExchangeRateGatherApiConfig `mapstructure:"api"`
 	Web    ExchangeRateGatherWebConfig `mapstructure:"web"`
 }
 
+// DingTalkTemplates 钉钉消息模板（text/template）
+type DingTalkTemplates struct {
+	ApiFallback string `mapstructure:"api-fallback"`
+}
+
+// DingTalkConfig 钉钉群机器人配置（与 config.yaml dingtalk 一一对应）
+type DingTalkConfig struct {
+	Enabled    bool              `mapstructure:"enabled"`
+	WebhookURL string            `mapstructure:"webhook-url"`
+	Secret     string            `mapstructure:"secret"`
+	Templates  DingTalkTemplates `mapstructure:"templates"`
+}
+
 // AppConfig 应用全局配置（与 config.yaml 根级键一一对应）
 type AppConfig struct {
+	Env                string                   `mapstructure:"env"`
 	MySQL              MySQLConfig              `mapstructure:"mysql"`
-	CurrencyDst        string                   `mapstructure:"currency-dst"`
 	ExchangeRateGather ExchangeRateGatherConfig `mapstructure:"exchange-rate-gather"`
+	DingTalk           DingTalkConfig           `mapstructure:"dingtalk"`
 }
 
 // 全局配置实例（由 Viper 加载后填充）
@@ -54,11 +68,14 @@ func BindDefaults() {
 	viper.SetDefault("mysql.max-open-connections", 10)
 	viper.SetDefault("mysql.max-idle-connections", 10)
 
-	viper.SetDefault("currency-dst", "CNY,USD,GBP")
-
 	viper.SetDefault("exchange-rate-gather.source", "api")
 	viper.SetDefault("exchange-rate-gather.api.url", "https://www.belastingdienst.nl/data/douane_wisselkoersen/wks.douane.wisselkoersen.dd{YEAR}{MONTH}.xml")
 	viper.SetDefault("exchange-rate-gather.web.url", "https://kennisbank.douane.nl/wisselkoers-checken/?wtm={MONTH}&wty={YEAR}")
+
+	viper.SetDefault("env", "")
+	viper.SetDefault("dingtalk.enabled", false)
+	viper.SetDefault("dingtalk.webhook-url", "")
+	viper.SetDefault("dingtalk.secret", "")
 }
 
 // LoadAppConfig 从 Viper 反序列化到 App，在 ReadInConfig 之后调用
@@ -79,14 +96,6 @@ func GetMySQL() MySQLConfig {
 		MaxOpenConns:   viper.GetInt("mysql.max-open-connections"),
 		MaxIdleConns:   viper.GetInt("mysql.max-idle-connections"),
 	}
-}
-
-// GetCurrencyDst 返回需要保存的货币列表（逗号分隔）
-func GetCurrencyDst() string {
-	if App != nil && App.CurrencyDst != "" {
-		return App.CurrencyDst
-	}
-	return viper.GetString("currency-dst")
 }
 
 // GetExchangeRateGatherSource 返回汇率数据来源: "api" | "web"（直接映射 App.ExchangeRateGather.Source）
@@ -124,5 +133,28 @@ func GetExchangeRateGatherWebConfig() ExchangeRateGatherWebConfig {
 	}
 	return ExchangeRateGatherWebConfig{
 		URL: viper.GetString("exchange-rate-gather.web.url"),
+	}
+}
+
+// GetEnv 返回运行环境标识（如 test / prod），供告警模板等使用
+func GetEnv() string {
+	if App != nil && App.Env != "" {
+		return App.Env
+	}
+	return viper.GetString("env")
+}
+
+// GetDingTalk 返回钉钉配置（含模板）
+func GetDingTalk() DingTalkConfig {
+	if App != nil {
+		return App.DingTalk
+	}
+	return DingTalkConfig{
+		Enabled:    viper.GetBool("dingtalk.enabled"),
+		WebhookURL: viper.GetString("dingtalk.webhook-url"),
+		Secret:     viper.GetString("dingtalk.secret"),
+		Templates: DingTalkTemplates{
+			ApiFallback: viper.GetString("dingtalk.templates.api-fallback"),
+		},
 	}
 }

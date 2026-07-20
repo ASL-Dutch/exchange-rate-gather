@@ -16,5 +16,6 @@
 
 dist/
 
-# Project exclude paths
-/tmp/
+# Local scratch (logs, case XML, etc.)
+tmp/*
+!tmp/.gitkeep

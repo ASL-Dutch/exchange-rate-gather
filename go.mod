@@ -1,8 +1,9 @@
-module exchange-rate-gather
+module github.com/JokerLiAnother/exchange-rate-gather
 
 go 1.19
 
 require (
+	github.com/CatchZeng/dingtalk v1.5.0
 	github.com/PuerkitoBio/goquery v1.8.1
 	github.com/chromedp/chromedp v0.9.1
 	github.com/go-sql-driver/mysql v1.6.0

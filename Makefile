@@ -8,9 +8,10 @@ PACKAGE_NAME := $(BINARY_NAME)-$(VERSION)-linux-amd64
 
 all: package
 
-# 仅编译 Linux amd64
+# 仅编译 Linux amd64（不依赖已提交的 go.sum，本地/CI 均可先 go mod tidy）
 build:
 	@mkdir -p $(DIST_DIR)
+	go mod tidy
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o $(DIST_DIR)/$(BINARY_NAME) .
 	@echo "built: $(DIST_DIR)/$(BINARY_NAME)"
 

@@ -12,7 +12,7 @@
 | 双向汇率 | 同时写入 `EUR→外币` 与 `外币→EUR`，描述分别为 `1 euro = USD` / `1 USD = euro` |
 | API 优先 | `source: api` 时先请求 XML；失败则钉钉告警并降级 Web |
 | query | 在线查询当月（或指定月）汇率，不写库 |
-| backfill | 按月份范围补写历史缺少的「外币→欧元」行 |
+| backfill | 按月份范围回补/修复：`inverse` 补反向行，或 `all` 从源站补齐全量货币 |
 | `pkg/dingtalk` | 可被其它 Go 模块依赖的钉钉机器人封装 |
 
 ## 要求
@@ -136,18 +136,23 @@ exchange-rate-gather query --year=2024 --month=07   # 全部货币
 
 同样优先 API、失败降级 Web，但**不发送**钉钉。
 
-### backfill（补写缺少的外币→欧元）
+### backfill（回补 / 修复）
 
 ```bash
+# 默认：仅按库内 EUR→X 补写缺少的 X→EUR（不请求源站）
 exchange-rate-gather backfill --from=2024-01 --to=2024-12 --config config.yaml
+
+# 从源站拉取范围内每月全量货币：缺失插入；已存在保留 rate，只修 description
+exchange-rate-gather backfill --mode=all --from=2024-07 --to=2024-07 --config config.yaml
 ```
 
 | 参数 | 说明 |
 |------|------|
 | `--from` | 起始月 `YYYY-MM`（必填，含） |
 | `--to` | 结束月 `YYYY-MM`（必填，含） |
+| `--mode` | `inverse`（默认）：只补反向行；`all`：源站全量补齐，**不覆盖**已有 rate |
 
-基于库中已有 `EUR→X` 补写缺失的 `X→EUR`（`rate = 1/原rate`），可重复执行。
+某月库里只有少量国家时，用 `--mode=all` 才会从海关拉全量并插入缺失货币对。
 
 ## 引用 `pkg/dingtalk`
 

@@ -25,11 +25,11 @@ exchange-rate-gather:
 # 钉钉群机器人：API 失败降级时通知开发人员（其它模块可用 exchange-rate-gather/pkg/dingtalk）
 dingtalk:
   enabled: false
-  webhook-url: ""   # 完整 webhook 或仅 access_token
-  secret: ""        # 加签密钥；未开启加签可留空
+  webhook-url: "" # 完整 webhook 或仅 access_token
+  secret: "" # 加签密钥；未开启加签可留空
   templates:
     api-fallback: |
-      ### 汇率采集 API 失败，已降级 Web
+      ### 汇率采集(exchange-rate-gather) API 失败，已降级 Web 采集
       - 月份: {{.Year}}-{{.Month}}
       - API: {{.APIURL}}
       - 错误: {{.Error}}

@@ -37,10 +37,10 @@ var backfillCmd = &cobra.Command{
 
 示例：
   # 补 2026 年 1～7 月
-  exchange-rate-gather backfill --from=2026-01 --to=2026-07 --config=.gather.yaml
+  exchange-rate-gather backfill --from=2026-01 --to=2026-07 --config=config.yaml
 
   # 只补单月
-  exchange-rate-gather backfill --from=2026-07 --to=2026-07 --config=.gather.yaml`,
+  exchange-rate-gather backfill --from=2026-07 --to=2026-07 --config=config.yaml`,
 	Run: func(cmd *cobra.Command, args []string) {
 		if backfillFrom == "" || backfillTo == "" {
 			fmt.Fprintln(os.Stderr, "请同时指定 --from 与 --to，格式均为 YYYY-MM，例如 --from=2026-01 --to=2026-07")

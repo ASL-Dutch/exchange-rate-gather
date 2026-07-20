@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// saveRatesToDb 将汇率列表写入数据库（全量落库，已存在则跳过）
+// saveRatesToDb 将汇率列表写入数据库；已存在则更新 description/rate（便于重新采集修复）
 func saveRatesToDb(rates []model.ExchangeRate) {
 	for _, rate := range rates {
 		// 表字段 rate DECIMAL(10,6)：整数部分最多 4 位，超出则跳过（如 EUR→VND≈30484）
@@ -21,7 +21,6 @@ func saveRatesToDb(rates []model.ExchangeRate) {
 				rate.CurrencySrc, rate.CurrencyDst, rate.Rate)
 			continue
 		}
-		log.Println("Save exchange rate: ", rate)
 		var count int
 		err := config.DB.Get(&count, model.QueryExchangeRateExists, rate.CurrencySrc, rate.CurrencyDst, rate.ValidMonth)
 		if err != nil {
@@ -29,12 +28,19 @@ func saveRatesToDb(rates []model.ExchangeRate) {
 			continue
 		}
 		if count > 0 {
-			log.Println("Exchange rate already exists: ", rate)
+			_, err = config.DB.NamedExec(model.UpdateExchangeRate, rate)
+			if err != nil {
+				log.Println("Update exchange rate error: ", err)
+				continue
+			}
+			log.Println("Updated exchange rate: ", rate)
 		} else {
 			_, err = config.DB.NamedExec(model.InsertExchangeRate, rate)
 			if err != nil {
 				log.Println("Save exchange rate error: ", err)
+				continue
 			}
+			log.Println("Inserted exchange rate: ", rate)
 		}
 	}
 }

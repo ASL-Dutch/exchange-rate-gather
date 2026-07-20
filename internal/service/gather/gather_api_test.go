@@ -44,11 +44,11 @@ func TestParseExchangeRateFromXmlBody_Bidirectional(t *testing.T) {
 	if eurUSD == nil || usdEUR == nil {
 		t.Fatal("missing EUR↔USD pair")
 	}
-	if eurUSD.desc == "" {
-		t.Fatal("EUR→USD description empty (want Valuta)")
+	if eurUSD.desc != "1 euro = USD" {
+		t.Fatalf("EUR→USD description want %q, got %q", "1 euro = USD", eurUSD.desc)
 	}
-	if usdEUR.desc != "EURO" {
-		t.Fatalf("USD→EUR description want EURO, got %q", usdEUR.desc)
+	if usdEUR.desc != "1 USD = euro" {
+		t.Fatalf("USD→EUR description want %q, got %q", "1 USD = euro", usdEUR.desc)
 	}
 	// 页面：1 USD ≈ 0.85… EUR；允许与 1/eurToUSD 接近
 	if usdEUR.rate <= 0 || eurUSD.rate <= 0 {

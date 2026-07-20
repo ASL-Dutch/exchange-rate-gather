@@ -14,7 +14,7 @@ type (
 		// CurrencyDst 目标货币
 		CurrencyDst string `db:"currency_dst" json:"currencyDst"`
 
-		// CurrencyDstDescription 目标货币描述（正向为页面 Valuta；反向为 EURO）
+		// CurrencyDstDescription 换算方向说明，如 "1 euro = USD" / "1 USD = euro"
 		CurrencyDstDescription string `db:"currency_dst_description" json:"currencyDstDescription"`
 
 		// Rate 汇率：1 单位 src = rate 单位 dst

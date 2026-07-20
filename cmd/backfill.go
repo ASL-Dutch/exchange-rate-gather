@@ -26,7 +26,7 @@ var backfillCmd = &cobra.Command{
 
 行为说明：
   - 只插入缺失行，已存在则跳过（可重复执行）
-  - 反向 rate = 1 / 正向 rate；description 为 EURO
+  - 反向 rate = 1 / 正向 rate；description 为「1 XXX = euro」
   - 不重新请求海关 API/页面
   - --from / --to 按自然月闭区间过滤；兼容库中 2026-7 与 2026-07
 

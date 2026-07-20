@@ -34,13 +34,11 @@ func GatherFromWeb(year, month string) ([]model.ExchangeRate, error) {
 	var info []model.ExchangeRate
 
 	tableTrsSelector := cfg.Selectors.TableTrsSelector
-	dstDescSelector := cfg.Selectors.DstDescSelector
 	dstSelector := cfg.Selectors.DstSelector
 	rateSelector := cfg.Selectors.RateSelector
 
 	doc.Find(tableTrsSelector).Each(func(i int, s *goquery.Selection) {
 		currencyDst := strings.Trim(s.Find(dstSelector).Text(), " \n\r\t")
-		currencyDstDes := strings.Trim(s.Find(dstDescSelector).Text(), " \n\r\t")
 		rateStr := strings.Trim(s.Find(rateSelector).Text(), " \n\r\t")
 		eurToX, err := utils.EuropeanToFloat64(rateStr)
 		if err != nil {
@@ -52,7 +50,7 @@ func GatherFromWeb(year, month string) ([]model.ExchangeRate, error) {
 			log.Println("skip zero rate:", currencyDst)
 			return
 		}
-		info = append(info, EurBidirectional(currencyDst, currencyDstDes, validMonth, eurToX, xToEur)...)
+		info = append(info, EurBidirectional(currencyDst, validMonth, eurToX, xToEur)...)
 	})
 	return info, nil
 }

@@ -42,7 +42,7 @@ func parseExchangeRateFromXmlBody(body string) ([]model.ExchangeRate, error) {
 				continue
 			}
 		}
-		rates = append(rates, EurBidirectional(rateXml.Currency, rateXml.Description, validMonth, eurToX, xToEur)...)
+		rates = append(rates, EurBidirectional(rateXml.Currency, validMonth, eurToX, xToEur)...)
 	}
 	return rates, nil
 }

@@ -7,8 +7,6 @@ import (
 	"strings"
 )
 
-const euroDstDescription = "EURO"
-
 // FormatValidMonth 将年、月规范为 YYYY-MM（月补零）。
 func FormatValidMonth(year, month string) string {
 	y := strings.TrimSpace(year)
@@ -22,21 +20,30 @@ func FormatValidMonth(year, month string) string {
 	return y + "-" + m
 }
 
+// DescEurToForeign 正向描述，对齐页面「1 euro = vreemde valuta」
+func DescEurToForeign(currency string) string {
+	return fmt.Sprintf("1 euro = %s", currency)
+}
+
+// DescForeignToEur 反向描述，对齐页面「1 vreemde valuta = euro」
+func DescForeignToEur(currency string) string {
+	return fmt.Sprintf("1 %s = euro", currency)
+}
+
 // EurBidirectional 按页面两列生成 EUR↔X 两条记录（换算只用乘法）。
-// valutaDesc 对应页面 Valuta；反向行 description 固定为 EURO。
-func EurBidirectional(currency, valutaDesc, validMonth string, eurToX, xToEur float64) []model.ExchangeRate {
+func EurBidirectional(currency, validMonth string, eurToX, xToEur float64) []model.ExchangeRate {
 	return []model.ExchangeRate{
 		{
 			CurrencySrc:            "EUR",
 			CurrencyDst:            currency,
-			CurrencyDstDescription: valutaDesc,
+			CurrencyDstDescription: DescEurToForeign(currency),
 			Rate:                   eurToX,
 			ValidMonth:             validMonth,
 		},
 		{
 			CurrencySrc:            currency,
 			CurrencyDst:            "EUR",
-			CurrencyDstDescription: euroDstDescription,
+			CurrencyDstDescription: DescForeignToEur(currency),
 			Rate:                   xToEur,
 			ValidMonth:             validMonth,
 		},

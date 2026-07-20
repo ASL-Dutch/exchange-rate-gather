@@ -120,7 +120,7 @@ func BackfillInverseRates(fromYM, toYM string) error {
 		candidate := model.ExchangeRate{
 			CurrencySrc:            row.CurrencyDst,
 			CurrencyDst:            "EUR",
-			CurrencyDstDescription: "EURO",
+			CurrencyDstDescription: gather.DescForeignToEur(row.CurrencyDst),
 			Rate:                   inv,
 			ValidMonth:             row.ValidMonth,
 		}

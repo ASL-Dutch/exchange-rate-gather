@@ -2,8 +2,8 @@ package notify
 
 import (
 	"bytes"
-	"exchange-rate-gather/internal/config"
-	"exchange-rate-gather/pkg/dingtalk"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/config"
+	"github.com/JokerLiAnother/exchange-rate-gather/pkg/dingtalk"
 	"log"
 	"sync"
 	"text/template"

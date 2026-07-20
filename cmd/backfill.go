@@ -5,8 +5,8 @@ Copyright © 2026 NAME HERE <EMAIL ADDRESS>
 package cmd
 
 import (
-	"exchange-rate-gather/internal/config"
-	"exchange-rate-gather/internal/service"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/config"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/service"
 	"fmt"
 	"os"
 

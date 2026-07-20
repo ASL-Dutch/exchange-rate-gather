@@ -1,10 +1,10 @@
 package service
 
 import (
-	"exchange-rate-gather/internal/config"
-	"exchange-rate-gather/internal/model"
-	"exchange-rate-gather/internal/notify"
-	"exchange-rate-gather/internal/service/gather"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/config"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/model"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/notify"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/service/gather"
 	"fmt"
 	"log"
 	"strconv"

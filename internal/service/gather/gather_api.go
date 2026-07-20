@@ -1,9 +1,9 @@
 package gather
 
 import (
-	"exchange-rate-gather/internal/config"
-	"exchange-rate-gather/internal/model"
-	"exchange-rate-gather/internal/utils"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/config"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/model"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/utils"
 	"log"
 	"strings"
 )

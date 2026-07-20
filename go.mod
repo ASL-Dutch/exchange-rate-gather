@@ -1,4 +1,4 @@
-module exchange-rate-gather
+module github.com/JokerLiAnother/exchange-rate-gather
 
 go 1.19
 

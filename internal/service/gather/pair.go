@@ -1,7 +1,7 @@
 package gather
 
 import (
-	"exchange-rate-gather/internal/model"
+	"github.com/JokerLiAnother/exchange-rate-gather/internal/model"
 	"fmt"
 	"strconv"
 	"strings"

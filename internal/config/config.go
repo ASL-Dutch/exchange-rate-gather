@@ -51,6 +51,7 @@ type DingTalkConfig struct {
 
 // AppConfig 应用全局配置（与 config.yaml 根级键一一对应）
 type AppConfig struct {
+	Env                string                   `mapstructure:"env"`
 	MySQL              MySQLConfig              `mapstructure:"mysql"`
 	ExchangeRateGather ExchangeRateGatherConfig `mapstructure:"exchange-rate-gather"`
 	DingTalk           DingTalkConfig           `mapstructure:"dingtalk"`
@@ -71,6 +72,7 @@ func BindDefaults() {
 	viper.SetDefault("exchange-rate-gather.api.url", "https://www.belastingdienst.nl/data/douane_wisselkoersen/wks.douane.wisselkoersen.dd{YEAR}{MONTH}.xml")
 	viper.SetDefault("exchange-rate-gather.web.url", "https://kennisbank.douane.nl/wisselkoers-checken/?wtm={MONTH}&wty={YEAR}")
 
+	viper.SetDefault("env", "")
 	viper.SetDefault("dingtalk.enabled", false)
 	viper.SetDefault("dingtalk.webhook-url", "")
 	viper.SetDefault("dingtalk.secret", "")
@@ -134,7 +136,15 @@ func GetExchangeRateGatherWebConfig() ExchangeRateGatherWebConfig {
 	}
 }
 
-// GetDingTalk 返回钉钉配置
+// GetEnv 返回运行环境标识（如 test / prod），供告警模板等使用
+func GetEnv() string {
+	if App != nil && App.Env != "" {
+		return App.Env
+	}
+	return viper.GetString("env")
+}
+
+// GetDingTalk 返回钉钉配置（含模板）
 func GetDingTalk() DingTalkConfig {
 	if App != nil {
 		return App.DingTalk
@@ -143,5 +153,8 @@ func GetDingTalk() DingTalkConfig {
 		Enabled:    viper.GetBool("dingtalk.enabled"),
 		WebhookURL: viper.GetString("dingtalk.webhook-url"),
 		Secret:     viper.GetString("dingtalk.secret"),
+		Templates: DingTalkTemplates{
+			ApiFallback: viper.GetString("dingtalk.templates.api-fallback"),
+		},
 	}
 }

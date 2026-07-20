@@ -5,10 +5,13 @@ import (
 	"exchange-rate-gather/internal/model"
 	"exchange-rate-gather/internal/utils"
 	"log"
+	"regexp"
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
 )
+
+var currencyCodeRe = regexp.MustCompile(`^[A-Za-z]{3}$`)
 
 // GatherFromWeb 从 Web 页面抓取指定年月的汇率（与 config exchange-rate-gather.web 对应）
 // 页面两列：1 euro = vreemde valuta / 1 vreemde valuta = euro；当前 selector 只取前者，反向用 1/rate。
@@ -38,11 +41,16 @@ func GatherFromWeb(year, month string) ([]model.ExchangeRate, error) {
 	rateSelector := cfg.Selectors.RateSelector
 
 	doc.Find(tableTrsSelector).Each(func(i int, s *goquery.Selection) {
-		currencyDst := strings.Trim(s.Find(dstSelector).Text(), " \n\r\t")
-		rateStr := strings.Trim(s.Find(rateSelector).Text(), " \n\r\t")
+		currencyDst := strings.TrimSpace(s.Find(dstSelector).Text())
+		rateStr := strings.TrimSpace(s.Find(rateSelector).Text())
+		// 表头、空行：无有效货币代码或汇率时静默跳过
+		if !currencyCodeRe.MatchString(currencyDst) || rateStr == "" {
+			return
+		}
+		currencyDst = strings.ToUpper(currencyDst)
 		eurToX, err := utils.EuropeanToFloat64(rateStr)
 		if err != nil {
-			log.Println("Error parsing rate:", err)
+			log.Printf("skip row %s: parse rate %q: %v\n", currencyDst, rateStr, err)
 			return
 		}
 		xToEur, ok := InverseOf(eurToX)

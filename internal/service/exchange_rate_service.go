@@ -15,6 +15,12 @@ import (
 // saveRatesToDb 将汇率列表写入数据库（全量落库，已存在则跳过）
 func saveRatesToDb(rates []model.ExchangeRate) {
 	for _, rate := range rates {
+		// 表字段 rate DECIMAL(10,6)：整数部分最多 4 位，超出则跳过（如 EUR→VND≈30484）
+		if !rateFitsDecimal10_6(rate.Rate) {
+			log.Printf("skip save %s→%s rate=%v: exceeds DECIMAL(10,6); consider ALTER to DECIMAL(16,8)\n",
+				rate.CurrencySrc, rate.CurrencyDst, rate.Rate)
+			continue
+		}
 		log.Println("Save exchange rate: ", rate)
 		var count int
 		err := config.DB.Get(&count, model.QueryExchangeRateExists, rate.CurrencySrc, rate.CurrencyDst, rate.ValidMonth)
@@ -31,6 +37,10 @@ func saveRatesToDb(rates []model.ExchangeRate) {
 			}
 		}
 	}
+}
+
+func rateFitsDecimal10_6(rate float64) bool {
+	return rate > -10000 && rate < 10000
 }
 
 // GatherExchangeRatesAndSave 采集并落库。source=web 仅 Web；否则优先 API，失败则钉钉告警并降级 Web。

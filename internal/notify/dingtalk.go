@@ -32,6 +32,7 @@ func getClient() *dingtalk.Client {
 
 // ApiFallbackData 渲染 api-fallback 模板用的字段。
 type ApiFallbackData struct {
+	Env    string
 	Year   string
 	Month  string
 	APIURL string
@@ -50,6 +51,7 @@ func NotifyApiFallback(year, month, apiURL string, apiErr error) {
 		errStr = apiErr.Error()
 	}
 	data := ApiFallbackData{
+		Env:    config.GetEnv(),
 		Year:   year,
 		Month:  month,
 		APIURL: apiURL,
@@ -81,7 +83,7 @@ func renderTemplate(tpl string, data any) (string, error) {
 	return buf.String(), nil
 }
 
-const defaultApiFallbackTemplate = `### 汇率采集 API 失败，已降级 Web
+const defaultApiFallbackTemplate = `### 汇率采集(exchange-rate-gather) ` + "`{{.Env}}`" + ` API 失败，已降级 Web 采集
 - 月份: {{.Year}}-{{.Month}}
 - API: {{.APIURL}}
 - 错误: {{.Error}}

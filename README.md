@@ -88,8 +88,8 @@ exchange-rate-gather:
     selectors:
       table-trs-selector: ".wp-block-table > table tr"
       dst-desc-selector: "td:nth-child(1)"
-      dst-selector: "td:nth-child(2)"
-      rate-selector: "td:nth-child(3)"   # 1 euro = 外币
+      dst-selector: "td:nth-child(2)"      # Muntcode
+      rate-selector: "td:nth-child(4)"     # 1 euro = 外币（第 3 列是 Bron，勿用）
 
 dingtalk:
   enabled: false

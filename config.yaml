@@ -16,11 +16,12 @@ exchange-rate-gather:
   web:
     url: "https://kennisbank.douane.nl/wisselkoers-checken/?wtm={MONTH}&wty={YEAR}"
     selectors:
+      # 页面列：Valuta | Muntcode | Bron(常隐藏) | 1 euro=外币 | 1 外币=euro | ...
       table-trs-selector: ".wp-block-table > table tr"
       dst-desc-selector: "td:nth-child(1)"
       dst-selector: "td:nth-child(2)"
-      # 1 euro = 外币
-      rate-selector: "td:nth-child(3)"
+      # 1 euro = 外币（第 4 列；第 3 列是 Bron）
+      rate-selector: "td:nth-child(4)"
 
 # 钉钉群机器人：API 失败降级时通知开发人员（其它模块可用 exchange-rate-gather/pkg/dingtalk）
 dingtalk:

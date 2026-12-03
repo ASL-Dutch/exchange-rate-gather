@@ -71,6 +71,10 @@ func BindDefaults() {
 	viper.SetDefault("exchange-rate-gather.source", "api")
 	viper.SetDefault("exchange-rate-gather.api.url", "https://www.belastingdienst.nl/data/douane_wisselkoersen/wks.douane.wisselkoersen.dd{YEAR}{MONTH}.xml")
 	viper.SetDefault("exchange-rate-gather.web.url", "https://kennisbank.douane.nl/wisselkoers-checken/?wtm={MONTH}&wty={YEAR}")
+	// 页面列：Valuta | Muntcode | Bron | 1 euro=外币 | … — rate 在第 4 列
+	viper.SetDefault("exchange-rate-gather.web.selectors.table-trs-selector", ".wp-block-table > table tr")
+	viper.SetDefault("exchange-rate-gather.web.selectors.dst-selector", "td:nth-child(2)")
+	viper.SetDefault("exchange-rate-gather.web.selectors.rate-selector", "td:nth-child(4)")
 
 	viper.SetDefault("env", "")
 	viper.SetDefault("dingtalk.enabled", false)
